@@ -1,0 +1,26 @@
+name: Build unsigned ImperialKeys IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract the source bundle
+        run: unzip -q ImperialKeys-v0.1-Source.zip -d source
+      - name: Compile and validate the unsigned device IPA
+        run: bash source/ImperialKeys/scripts/build-unsigned.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ImperialKeys-unsigned
+          path: |
+            source/ImperialKeys/dist/ImperialKeys-unsigned.ipa
+            source/ImperialKeys/dist/ImperialKeys-unsigned.ipa.sha256
+            source/ImperialKeys/dist/build-info.txt
+          if-no-files-found: error
+          retention-days: 14
