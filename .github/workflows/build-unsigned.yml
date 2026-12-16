@@ -12,7 +12,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Extract the source bundle
-        run: unzip -q ImperialKeys-v0.1-Source.zip -d source
+        run: unzip -q ImperialKeys-v0.2-Source.zip -d source
       - name: Compile and validate the unsigned device IPA
         run: bash source/ImperialKeys/scripts/build-unsigned.sh
       - uses: actions/upload-artifact@v6
