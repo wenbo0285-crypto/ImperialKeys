@@ -5,7 +5,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
@@ -24,3 +24,4 @@ jobs:
             source/ImperialKeys/dist/build-info.txt
           if-no-files-found: error
           retention-days: 14
+
