@@ -13,8 +13,8 @@ jobs:
           persist-credentials: false
       - name: Extract v0.9 source bundle
         run: |
-          echo 'f6bbce88893f1569e2c17ecb2b5e927b0060bf0637db9eacbd1aab89599b1115  ImperialKeys-v0.9-Source.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.9-Source.zip -d source
+          echo 'a027791003d233fed1f3bf7e1f5b1dcd9101835c8052b0dbf241e4b14a6d636d  ImperialKeys-v0.9-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.9-VerifiedSource.zip -d source
       - name: Compile and validate the unsigned device IPA
         run: bash source/scripts/build-unsigned.sh
       - uses: actions/upload-artifact@v6
