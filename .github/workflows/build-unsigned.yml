@@ -13,8 +13,8 @@ jobs:
           persist-credentials: false
       - name: Extract v0.10 source bundle
         run: |
-          echo 'fca2eb67b402bbed0a03eb46875dd1b6c008396f07497dda232e14f94f2c873b  ImperialKeys-v0.10-Source.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.10-Source.zip -d source
+          echo 'cca42cee4016126afd16c54d48e0003e97b811b8848f95f1f440428d795b60df  ImperialKeys-v0.10-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.10-VerifiedSource.zip -d source
       - name: Verify shorthand candidates and exact readings
         run: bash source/Tests/EngineRun.sh
       - name: Compile and validate the unsigned device IPA
