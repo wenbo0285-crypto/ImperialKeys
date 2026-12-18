@@ -1,0 +1,133 @@
+--- a/Keyboard/KeyboardViewController.swift
++++ b/Keyboard/KeyboardViewController.swift
+@@ -2,6 +2,12 @@
+ 
+ private final class KeyboardRootInputView: UIInputView, UIInputViewAudioFeedback {
+     var enableInputClicksWhenVisible: Bool { true }
++    var onWindowChanged: ((Bool) -> Void)?
++
++    override func didMoveToWindow() {
++        super.didMoveToWindow()
++        onWindowChanged?(window != nil)
++    }
+ }
+ 
+ private final class SpaceTrackpadGesture: UILongPressGestureRecognizer {}
+@@ -60,6 +66,8 @@
+     private var lastShiftTap: TimeInterval?
+     private var compact = false
+     private var documentID: UUID?
++    private var appearing = false
++    private var layoutRecoveryEpoch: UInt64 = 0
+ 
+     private var composition = ""
+     private var marked = false
+@@ -90,6 +98,14 @@
+     override func loadView() {
+         let keyboard = KeyboardRootInputView(frame: .zero, inputViewStyle: .keyboard)
+         keyboard.allowsSelfSizing = true
++        keyboard.onWindowChanged = { [weak self] attached in
++            guard let self else { return }
++            if attached && self.appearing {
++                self.scheduleOpeningLayout()
++            } else if !attached {
++                self.layoutRecoveryEpoch &+= 1
++            }
++        }
+         view = keyboard
+     }
+ 
+@@ -130,6 +146,7 @@
+ 
+     override func viewWillAppear(_ animated: Bool) {
+         super.viewWillAppear(animated)
++        appearing = true
+         preferences = KeyboardPreferences.load(preferLocal: !hasFullAccess)
+         preferences.sound = SwitchAudio.currentProfile(preferences.sound)
+         refreshAppearance()
+@@ -139,10 +156,13 @@
+ 
+     override func viewDidAppear(_ animated: Bool) {
+         super.viewDidAppear(animated)
++        scheduleOpeningLayout()
+         if preferences.haptics { clickHaptic.prepare() }
+     }
+ 
+     override func viewWillDisappear(_ animated: Bool) {
++        appearing = false
++        layoutRecoveryEpoch &+= 1
+         stopDeleting()
+         pendingShift?.cancel()
+         _ = surface?.finishAlternates(at: nil)
+@@ -177,9 +197,41 @@
+         renderLayout()
+     }
+ 
++    /// The host can attach the extension before giving it its final bounds.
++    /// Coalesce attachment/appearance callbacks and lay out again on the next
++    /// main-queue turn. Never reset composition or interrupt a gesture.
++    private func scheduleOpeningLayout() {
++        layoutRecoveryEpoch &+= 1
++        let epoch = layoutRecoveryEpoch
++        DispatchQueue.main.async { [weak self] in
++            self?.completeOpeningLayout(epoch: epoch, retry: false)
++        }
++    }
++
++    private func completeOpeningLayout(epoch: UInt64, retry: Bool) {
++        guard epoch == layoutRecoveryEpoch, appearing, view.window != nil,
++              let surface, options == nil, emojiPanel == nil,
++              surface.canRepairOpeningLayout else { return }
++        if !retry || !surface.hasVisibleKeyGeometry {
++            UIView.performWithoutAnimation {
++                self.renderLayout()
++                self.view.setNeedsLayout()
++                surface.setNeedsLayout()
++                self.view.layoutIfNeeded()
++                surface.layoutIfNeeded()
++            }
++        }
++        if !retry && !surface.hasVisibleKeyGeometry {
++            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(180)) { [weak self] in
++                self?.completeOpeningLayout(epoch: epoch, retry: true)
++            }
++        }
++    }
++
+     private func applyHeight() {
+         let nativeBottom = max(0, min(40, view.safeAreaInsets.bottom))
+-        let keyboardWidth = surface?.bounds.width ?? view.bounds.width
++        let assignedWidth = surface?.bounds.width ?? 0
++        let keyboardWidth = assignedWidth > 0 ? assignedWidth : view.bounds.width
+         let requested = KeyMetrics.contentHeight(page: page, origin: alphabet, compact: compact,
+                                                   width: keyboardWidth) + nativeBottom
+         if height?.constant != requested { height?.constant = requested }
+--- a/Keyboard/KeyboardSurface.swift
++++ b/Keyboard/KeyboardSurface.swift
+@@ -1004,6 +1004,15 @@
+         CATransaction.commit()
+     }
+ 
++    var canRepairOpeningLayout: Bool { !expanded && !isTrackpad && previewKey == nil }
++
++    var hasVisibleKeyGeometry: Bool {
++        guard !bounds.isEmpty, !isHidden else { return false }
++        return buttons.prefix(rowRange.last?.upperBound ?? 0).contains {
++            !$0.isHidden && $0.alpha > 0.5 && !$0.frame.isEmpty && bounds.intersects($0.frame)
++        }
++    }
++
+     override func layoutSubviews() {
+         super.layoutSubviews()
+         renderBoardPattern()
+--- a/scripts/generate_project.py
++++ b/scripts/generate_project.py
+@@ -110,7 +110,7 @@
+             settings = {
+                 "APPLICATION_EXTENSION_API_ONLY": "YES" if is_ext else "NO",
+                 "CODE_SIGN_STYLE":"Automatic",
+-                "CURRENT_PROJECT_VERSION":"12", "MARKETING_VERSION":"1.11.0",
++                "CURRENT_PROJECT_VERSION":"13", "MARKETING_VERSION":"1.12.0",
+                 "GENERATE_INFOPLIST_FILE":"NO", "INFOPLIST_FILE":f"Config/{component}-Info.plist",
+                 "PRODUCT_BUNDLE_IDENTIFIER":"io.imperialkeys.app" + (".keyboard" if is_ext else ""),
+                 "PRODUCT_NAME":name, "SKIP_INSTALL":"YES" if is_ext else "NO",
