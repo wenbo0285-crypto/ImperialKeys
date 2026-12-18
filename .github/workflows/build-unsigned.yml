@@ -11,17 +11,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Extract verified v0.11 source bundle
+      - name: Extract verified v0.12 source bundle
         run: |
-          echo '38bdb8e797f2eea7213736fc9020dde8c40e31cc55744deec7d92f19ba89bc4f  ImperialKeys-v0.11-FinalSource.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.11-FinalSource.zip -d source
-      - name: Verify shorthand candidates and exact readings
+          echo '7f3f6b2c1679fdf7485fbc3a1d2fcbc62e87fabd6fb43606d91aa8d5cb1dae0c  ImperialKeys-v0.12-Source.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.12-Source.zip -d source
+      - name: Verify mixed Zhuyin and candidate retention
         run: bash source/Tests/EngineRun.sh
       - name: Compile and validate the unsigned device IPA
         run: bash source/scripts/build-unsigned.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: ImperialKeys-v0.11-unsigned
+          name: ImperialKeys-v0.12-unsigned
           path: |
             source/dist/ImperialKeys-unsigned.ipa
             source/dist/ImperialKeys-unsigned.ipa.sha256
