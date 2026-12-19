@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/build-unsigned.yml', 'v0.13.patch']
+    paths: ['.github/workflows/build-unsigned.yml', 'ImperialKeys-v0.14-Source.zip']
 permissions:
   contents: read
 jobs:
@@ -14,21 +14,40 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Prepare verified v0.13 source
+      - name: Extract verified v0.14 source
         run: |
-          echo '7f3f6b2c1679fdf7485fbc3a1d2fcbc62e87fabd6fb43606d91aa8d5cb1dae0c  ImperialKeys-v0.12-Source.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.12-Source.zip -d source
-          (cd source && patch -p1 < ../v0.13.patch)
+          echo '748310fb5f54b228da8eb7d33713f84870cb4a97ff2bb97751c6794fe55f5a41  ImperialKeys-v0.14-Source.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.14-Source.zip -d source
       - name: Verify mixed Zhuyin and candidate retention
         run: bash source/Tests/EngineRun.sh
       - name: Compile and validate the unsigned device IPA
         run: bash source/scripts/build-unsigned.sh
       - uses: actions/upload-artifact@v6
         with:
-          name: ImperialKeys-v0.13-unsigned
+          name: ImperialKeys-v0.14-unsigned
           path: |
             source/dist/ImperialKeys-unsigned.ipa
             source/dist/ImperialKeys-unsigned.ipa.sha256
             source/dist/build-info.txt
           if-no-files-found: error
+          retention-days: 14
+  presentation:
+    runs-on: macos-15
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract verified v0.14 source
+        run: |
+          echo '748310fb5f54b228da8eb7d33713f84870cb4a97ff2bb97751c6794fe55f5a41  ImperialKeys-v0.14-Source.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.14-Source.zip -d source
+      - name: Exercise the shipping keyboard view on an iOS simulator
+        run: bash source/Tests/RunPresentationSmoke.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ImperialKeys-v0.14-simulator
+          path: source/dist/presentation-smoke/
+          if-no-files-found: ignore
           retention-days: 14
