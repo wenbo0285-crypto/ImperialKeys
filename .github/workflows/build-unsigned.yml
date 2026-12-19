@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/build-unsigned.yml', 'ImperialKeys-v0.14-Source.zip']
+    paths: ['.github/workflows/build-unsigned.yml', 'ImperialKeys-v0.14-FinalSource.zip']
 permissions:
   contents: read
 jobs:
@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - name: Extract verified v0.14 source
         run: |
-          echo '748310fb5f54b228da8eb7d33713f84870cb4a97ff2bb97751c6794fe55f5a41  ImperialKeys-v0.14-Source.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.14-Source.zip -d source
+          echo '1a0ead6b79e344f942994354cd29b41e2e10021fea0b52de8a3c1d05282cc116  ImperialKeys-v0.14-FinalSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.14-FinalSource.zip -d source
       - name: Verify mixed Zhuyin and candidate retention
         run: bash source/Tests/EngineRun.sh
       - name: Compile and validate the unsigned device IPA
@@ -40,8 +40,8 @@ jobs:
           persist-credentials: false
       - name: Extract verified v0.14 source
         run: |
-          echo '748310fb5f54b228da8eb7d33713f84870cb4a97ff2bb97751c6794fe55f5a41  ImperialKeys-v0.14-Source.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.14-Source.zip -d source
+          echo '1a0ead6b79e344f942994354cd29b41e2e10021fea0b52de8a3c1d05282cc116  ImperialKeys-v0.14-FinalSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.14-FinalSource.zip -d source
       - name: Exercise the shipping keyboard view on an iOS simulator
         run: bash source/Tests/RunPresentationSmoke.sh
       - uses: actions/upload-artifact@v6
