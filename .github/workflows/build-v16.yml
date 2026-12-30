@@ -1,0 +1,60 @@
+name: Build ImperialKeys v0.16 smart candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: ['upgrade/v0.16-smart-candidates']
+    paths: ['.github/workflows/build-v16.yml', 'ImperialKeys-v0.16-VerifiedSource.zip']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract verified v0.16 source
+        run: |
+          echo '6834b3ba020502535cdc5dfb299b6d72099842034677da80556d83989d1d2d5d  ImperialKeys-v0.16-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.16-VerifiedSource.zip -d source
+      - name: Verify short Zhuyin and emoji, long mixed input, and tone safety
+        run: |
+          set -o pipefail
+          mkdir -p source/dist
+          bash source/Tests/EngineRun.sh 2>&1 | tee source/dist/engine-tests.txt
+      - name: Compile and validate the unsigned device IPA
+        run: |
+          set -o pipefail
+          bash source/scripts/build-unsigned.sh 2>&1 | tee source/dist/build-log.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ImperialKeys-v0.16-unsigned
+          path: |
+            source/dist/ImperialKeys-unsigned.ipa
+            source/dist/ImperialKeys-unsigned.ipa.sha256
+            source/dist/build-info.txt
+            source/dist/engine-tests.txt
+            source/dist/build-log.txt
+          if-no-files-found: error
+          retention-days: 14
+  presentation:
+    runs-on: macos-15
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract verified v0.16 source
+        run: |
+          echo '6834b3ba020502535cdc5dfb299b6d72099842034677da80556d83989d1d2d5d  ImperialKeys-v0.16-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.16-VerifiedSource.zip -d source
+      - name: Exercise the shipping keyboard view on an iOS simulator
+        run: bash source/Tests/RunPresentationSmoke.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ImperialKeys-v0.16-simulator
+          path: source/dist/presentation-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
