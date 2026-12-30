@@ -1,0 +1,78 @@
+name: Build ImperialKeys v0.18 immediate delete and semantic emoji
+on:
+  workflow_dispatch:
+  push:
+    branches: ['hotfix/v0.18-delete-emoji']
+    paths: ['.github/workflows/build-v018.yml', 'ImperialKeys-v0.18-VerifiedSource.zip']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract v0.18 and verify archive
+        run: |
+          echo '918955862d63ab3faa12bf4c6a7e197e6a7e42117538e8b801b4a15df022b42b  ImperialKeys-v0.18-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.18-VerifiedSource.zip -d source
+      - name: Verify existing Zhuyin regression
+        run: |
+          set -o pipefail
+          mkdir -p source/dist
+          bash source/Tests/EngineRun.sh 2>&1 | tee source/dist/engine-tests.txt
+      - name: Compile and validate unsigned device IPA including startup safety tests
+        run: |
+          set -o pipefail
+          bash source/scripts/build-unsigned.sh 2>&1 | tee source/dist/build-log.txt
+      - name: Verify version and lack of unsafe UUID selector in shipping extension
+        run: |
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('source/dist/ImperialKeys-unsigned.ipa') as z:
+              a='Payload/ImperialKeys.app/'
+              e=a+'PlugIns/ImperialKeysKeyboard.appex/'
+              for d,id in [(a,'io.imperialkeys.app'),(e,'io.imperialkeys.app.keyboard')]:
+                  p=plistlib.loads(z.read(d+'Info.plist'))
+                  assert p['CFBundleVersion']=='18' and p['CFBundleShortVersionString']=='1.17.0'
+                  assert p['CFBundleIdentifier']==id
+              ext=z.read(e+'ImperialKeysKeyboard')
+              assert b'documentIdentifier\x00' not in ext, 'unsafe Objective-C selector in device binary'
+              print('PASS: app+extension Build18, version1.17.0, bundle IDs, no direct documentIdentifier selector')
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ImperialKeys-v0.18-unsigned
+          path: |
+            source/dist/ImperialKeys-unsigned.ipa
+            source/dist/ImperialKeys-unsigned.ipa.sha256
+            source/dist/build-info.txt
+            source/dist/engine-tests.txt
+            source/dist/build-log.txt
+          if-no-files-found: error
+          retention-days: 14
+  presentation:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract v0.18 and verify archive
+        run: |
+          echo '918955862d63ab3faa12bf4c6a7e197e6a7e42117538e8b801b4a15df022b42b  ImperialKeys-v0.18-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.18-VerifiedSource.zip -d source
+      - name: Exercise controller geometry and lifecycle by reattaching the shipping view
+        if: always()
+        run: bash source/Tests/RunPresentationSmoke.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ImperialKeys-v0.18-simulator
+          path: |
+            source/dist/remote-extension-smoke/
+            source/dist/presentation-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
