@@ -16,17 +16,13 @@ jobs:
           persist-credentials: false
       - name: Extract v0.19 and verify archive
         run: |
-          echo '9ce9ec2a2aefc34205e3dd042bc7684cd8053a0fe019b70ccb628ebec6b2fe5b  ImperialKeys-v0.19-VerifiedSource.zip' | shasum -a 256 -c
+          echo '9568f9e102845a6efa9057dc0c7c3ca74ae1691f4c2bda12a02259f4fc87a7bf  ImperialKeys-v0.19-VerifiedSource.zip' | shasum -a 256 -c
           unzip -q ImperialKeys-v0.19-VerifiedSource.zip -d source
-      - name: Verify existing Zhuyin regression
-        run: |
-          set -o pipefail
-          mkdir -p source/dist
-          bash source/Tests/EngineRun.sh 2>&1 | tee source/dist/engine-tests.txt
       - name: Compile and validate unsigned device IPA including startup safety tests
         run: |
           set -o pipefail
-          bash source/scripts/build-unsigned.sh 2>&1 | tee source/dist/build-log.txt
+          mkdir -p source/dist
+          IMPERIALKEYS_TEST_SCOPE=dictionary bash source/scripts/build-unsigned.sh 2>&1 | tee source/dist/build-log.txt
       - name: Verify version and lack of unsafe UUID selector in shipping extension
         run: |
           python3 - <<'PY'
@@ -49,7 +45,6 @@ jobs:
             source/dist/ImperialKeys-unsigned.ipa
             source/dist/ImperialKeys-unsigned.ipa.sha256
             source/dist/build-info.txt
-            source/dist/engine-tests.txt
             source/dist/build-log.txt
           if-no-files-found: error
           retention-days: 14
@@ -63,7 +58,7 @@ jobs:
           persist-credentials: false
       - name: Extract v0.19 and verify archive
         run: |
-          echo '9ce9ec2a2aefc34205e3dd042bc7684cd8053a0fe019b70ccb628ebec6b2fe5b  ImperialKeys-v0.19-VerifiedSource.zip' | shasum -a 256 -c
+          echo '9568f9e102845a6efa9057dc0c7c3ca74ae1691f4c2bda12a02259f4fc87a7bf  ImperialKeys-v0.19-VerifiedSource.zip' | shasum -a 256 -c
           unzip -q ImperialKeys-v0.19-VerifiedSource.zip -d source
       - name: Exercise controller and production dictionary management page using synthetic local hosts
         if: always()
@@ -75,5 +70,33 @@ jobs:
           path: |
             source/dist/remote-extension-smoke/
             source/dist/presentation-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  regression:
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract and verify the same frozen Build19 archive
+        run: |
+          echo '9568f9e102845a6efa9057dc0c7c3ca74ae1691f4c2bda12a02259f4fc87a7bf  ImperialKeys-v0.19-VerifiedSource.zip' | shasum -a 256 -c
+          unzip -q ImperialKeys-v0.19-VerifiedSource.zip -d source
+      - name: Full regression suite
+        run: |
+          set -o pipefail
+          mkdir -p source/dist
+          bash source/Tests/EngineRun.sh 2>&1 | tee source/dist/engine-tests.txt
+          bash source/Tests/run_swift_tests.sh 2>&1 | tee source/dist/full-regression.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ImperialKeys-v0.19-regression
+          path: |
+            source/dist/engine-tests.txt
+            source/dist/full-regression.txt
           if-no-files-found: ignore
           retention-days: 14
