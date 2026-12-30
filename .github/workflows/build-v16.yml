@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Extract verified v0.16 source
         run: |
-          echo '6834b3ba020502535cdc5dfb299b6d72099842034677da80556d83989d1d2d5d  ImperialKeys-v0.16-VerifiedSource.zip' | shasum -a 256 -c
+          echo 'e0c02b247b7a682ac25dc014a70e6513125d28a88d17e819232b45f7689327de  ImperialKeys-v0.16-VerifiedSource.zip' | shasum -a 256 -c
           unzip -q ImperialKeys-v0.16-VerifiedSource.zip -d source
       - name: Verify short Zhuyin and emoji, long mixed input, and tone safety
         run: |
@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
       - name: Extract verified v0.16 source
         run: |
-          echo '6834b3ba020502535cdc5dfb299b6d72099842034677da80556d83989d1d2d5d  ImperialKeys-v0.16-VerifiedSource.zip' | shasum -a 256 -c
+          echo 'e0c02b247b7a682ac25dc014a70e6513125d28a88d17e819232b45f7689327de  ImperialKeys-v0.16-VerifiedSource.zip' | shasum -a 256 -c
           unzip -q ImperialKeys-v0.16-VerifiedSource.zip -d source
       - name: Exercise the shipping keyboard view on an iOS simulator
         run: bash source/Tests/RunPresentationSmoke.sh
