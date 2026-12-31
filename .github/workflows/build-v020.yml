@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - name: Extract v0.20 and verify archive
         run: |
-          echo '09a782cb9fbf59cf19a686813cb86aad7ccbc92163ed7c3040ff42a5d17107e1  ImperialKeys-v0.20-VerifiedSource.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.20-VerifiedSource.zip -d source
+          echo '525d3921ec54bf4c6c61fb6e970123b452f94e57c45e432f988f9b8a6f4f345a  ImperialKeys-v0.20-VerifiedSource.zip' | shasum -a 256 -c
+          python3 -m zipfile -e ImperialKeys-v0.20-VerifiedSource.zip source
       - name: Compile and validate unsigned device IPA including startup safety tests
         run: |
           set -o pipefail
@@ -58,8 +58,8 @@ jobs:
           persist-credentials: false
       - name: Extract v0.20 and verify archive
         run: |
-          echo '09a782cb9fbf59cf19a686813cb86aad7ccbc92163ed7c3040ff42a5d17107e1  ImperialKeys-v0.20-VerifiedSource.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.20-VerifiedSource.zip -d source
+          echo '525d3921ec54bf4c6c61fb6e970123b452f94e57c45e432f988f9b8a6f4f345a  ImperialKeys-v0.20-VerifiedSource.zip' | shasum -a 256 -c
+          python3 -m zipfile -e ImperialKeys-v0.20-VerifiedSource.zip source
       - name: Exercise controller and production dictionary management page using synthetic local hosts
         if: always()
         run: bash source/Tests/RunPresentationSmoke.sh
@@ -83,8 +83,8 @@ jobs:
           persist-credentials: false
       - name: Extract and verify the same frozen Build20 archive
         run: |
-          echo '09a782cb9fbf59cf19a686813cb86aad7ccbc92163ed7c3040ff42a5d17107e1  ImperialKeys-v0.20-VerifiedSource.zip' | shasum -a 256 -c
-          unzip -q ImperialKeys-v0.20-VerifiedSource.zip -d source
+          echo '525d3921ec54bf4c6c61fb6e970123b452f94e57c45e432f988f9b8a6f4f345a  ImperialKeys-v0.20-VerifiedSource.zip' | shasum -a 256 -c
+          python3 -m zipfile -e ImperialKeys-v0.20-VerifiedSource.zip source
       - name: Full regression suite
         run: |
           set -o pipefail
