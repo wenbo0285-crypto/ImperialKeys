@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Extract v0.21 and verify archive
         run: |
-          echo '4777c30ac742c6e2caae8873493d916e01021378dfb92b569961f403a252a4fd  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
+          echo '5bf97417f1a12e2e52d1306bc225f91223f4cdfb52bbe30af141f671796e3a41  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
           python3 -m zipfile -e ImperialKeys-v0.21-VerifiedSource.zip source
       - name: Compile and validate unsigned device IPA including startup safety tests
         run: |
@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
       - name: Extract v0.21 and verify archive
         run: |
-          echo '4777c30ac742c6e2caae8873493d916e01021378dfb92b569961f403a252a4fd  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
+          echo '5bf97417f1a12e2e52d1306bc225f91223f4cdfb52bbe30af141f671796e3a41  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
           python3 -m zipfile -e ImperialKeys-v0.21-VerifiedSource.zip source
       - name: Exercise controller and production dictionary management page using synthetic local hosts
         if: always()
@@ -81,7 +81,7 @@ jobs:
           persist-credentials: false
       - name: Extract and verify the same frozen Build21 archive
         run: |
-          echo '4777c30ac742c6e2caae8873493d916e01021378dfb92b569961f403a252a4fd  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
+          echo '5bf97417f1a12e2e52d1306bc225f91223f4cdfb52bbe30af141f671796e3a41  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
           python3 -m zipfile -e ImperialKeys-v0.21-VerifiedSource.zip source
       - name: Full regression suite
         run: |
