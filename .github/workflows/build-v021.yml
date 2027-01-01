@@ -1,0 +1,100 @@
+name: Build ImperialKeys v0.21 caret-local preedit and lightweight context ranking
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/v0.21-preedit-context']
+    paths: ['.github/workflows/build-v021.yml', 'ImperialKeys-v0.21-VerifiedSource.zip']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract v0.21 and verify archive
+        run: |
+          echo '53946d40bf5d2687df72bc28a536a6a6554205c67b2ea0172b72c7e72f2caf64  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
+          python3 -m zipfile -e ImperialKeys-v0.21-VerifiedSource.zip source
+      - name: Compile and validate unsigned device IPA including startup safety tests
+        run: |
+          set -o pipefail
+          mkdir -p source/dist
+          IMPERIALKEYS_TEST_SCOPE=dictionary bash source/scripts/build-unsigned.sh 2>&1 | tee source/dist/build-log.txt
+      - name: Verify version and lack of unsafe UUID selector in shipping extension
+        run: |
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('source/dist/ImperialKeys-unsigned.ipa') as z:
+              a='Payload/ImperialKeys.app/'
+              e=a+'PlugIns/ImperialKeysKeyboard.appex/'
+              for d,id in [(a,'io.imperialkeys.app'),(e,'io.imperialkeys.app.keyboard')]:
+                  p=plistlib.loads(z.read(d+'Info.plist'))
+                  assert p['CFBundleVersion']=='21' and p['CFBundleShortVersionString']=='1.20.0'
+                  assert p['CFBundleIdentifier']==id
+              ext=z.read(e+'ImperialKeysKeyboard')
+              assert b'documentIdentifier\x00' not in ext, 'unsafe Objective-C selector in device binary'
+              print('PASS: app+extension Build21, version1.20.0, bundle IDs, no direct documentIdentifier selector')
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ImperialKeys-v0.21-unsigned
+          path: |
+            source/dist/ImperialKeys-unsigned.ipa
+            source/dist/ImperialKeys-unsigned.ipa.sha256
+            source/dist/build-info.txt
+            source/dist/build-log.txt
+          if-no-files-found: error
+          retention-days: 14
+  presentation:
+    runs-on: macos-15-intel
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract v0.21 and verify archive
+        run: |
+          echo '53946d40bf5d2687df72bc28a536a6a6554205c67b2ea0172b72c7e72f2caf64  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
+          python3 -m zipfile -e ImperialKeys-v0.21-VerifiedSource.zip source
+      - name: Exercise controller and production dictionary management page using synthetic local hosts
+        if: always()
+        run: bash source/Tests/RunPresentationSmoke.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ImperialKeys-v0.21-simulator
+          path: |
+            source/dist/remote-extension-smoke/
+            source/dist/presentation-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  regression:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Extract and verify the same frozen Build21 archive
+        run: |
+          echo '53946d40bf5d2687df72bc28a536a6a6554205c67b2ea0172b72c7e72f2caf64  ImperialKeys-v0.21-VerifiedSource.zip' | shasum -a 256 -c
+          python3 -m zipfile -e ImperialKeys-v0.21-VerifiedSource.zip source
+      - name: Full regression suite
+        run: |
+          set -o pipefail
+          mkdir -p source/dist
+          bash source/Tests/EngineRun.sh 2>&1 | tee source/dist/engine-tests.txt
+          bash source/Tests/run_swift_tests.sh 2>&1 | tee source/dist/full-regression.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ImperialKeys-v0.21-regression
+          path: |
+            source/dist/engine-tests.txt
+            source/dist/full-regression.txt
+          if-no-files-found: ignore
+          retention-days: 14
